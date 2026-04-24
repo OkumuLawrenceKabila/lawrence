@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NdejjeNest – Automated Hostel Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1f2937;
+    --border: #2d3748;
+    --accent: #f59e0b;
+    --accent2: #10b981;
+    --accent3: #3b82f6;
+    --danger: #ef4444;
+    --text: #f0f6fc;
+    --muted: #8b949e;
+    --card: #1a2332;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SHELL */
+  .shell {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--bg);
+    position: relative;
+    box-shadow: 0 0 80px rgba(245,158,11,0.08);
+  }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* NAV */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; color: var(--accent); letter-spacing: -0.5px; }
+  .topbar-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .back-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 6px 14px; border-radius: 20px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .back-btn:hover { background: var(--border); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; z-index: 20;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: 10px 0 12px; cursor: pointer; transition: color 0.2s;
+    color: var(--muted); font-size: 10px; gap: 4px;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-dot { width: 4px; height: 4px; background: var(--accent); border-radius: 50%; }
+
+  /* CONTENT */
+  .content { flex: 1; padding: 0 0 80px; overflow-y: auto; }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #1a2332 0%, #0d1117 60%);
+    padding: 28px 20px 24px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; right: -30px; top: -30px;
+    width: 180px; height: 180px;
+    background: radial-gradient(circle, rgba(245,158,11,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .hero-greeting { font-size: 12px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .hero-name { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+  .hero-sub { font-size: 13px; color: var(--muted); }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3);
+    color: var(--accent2); padding: 4px 10px; border-radius: 20px;
+    font-size: 11px; margin-top: 12px;
+  }
+  .dot-live { width: 6px; height: 6px; background: var(--accent2); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* SEARCH BOX */
+  .search-box {
+    margin: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .search-box:hover { border-color: var(--accent); }
+  .search-box input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    flex: 1; cursor: pointer;
+  }
+  .search-box input::placeholder { color: var(--muted); }
+
+  /* FILTER CHIPS */
+  .filter-row { display: flex; gap: 8px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .chip {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--muted); padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; white-space: nowrap; cursor: pointer; transition: all 0.2s;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+
+  /* SECTION */
+  .section-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 12px; }
+  .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; }
+  .see-all { font-size: 12px; color: var(--accent); cursor: pointer; }
+
+  /* HOSTEL CARDS */
+  .hostel-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; margin: 0 20px 14px; overflow: hidden;
+    cursor: pointer; transition: all 0.25s; position: relative;
+  }
+  .hostel-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .card-img {
+    width: 100%; height: 160px; object-fit: cover;
+    background: linear-gradient(135deg, #1f2937, #374151);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; position: relative;
+  }
+  .card-badge {
+    position: absolute; top: 10px; left: 10px;
+    background: var(--accent2); color: #000;
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 10px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .card-badge.full { background: var(--danger); color: #fff; }
+  .female-badge {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(236,72,153,0.9); color: #fff;
+    font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 10px;
+  }
+  .card-body { padding: 14px; }
+  .card-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .card-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .card-dist { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .card-rating { font-size: 12px; color: var(--accent); display: flex; align-items: center; gap: 3px; }
+  .card-amenities { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .amenity { background: var(--surface2); color: var(--muted); font-size: 10px; padding: 3px 8px; border-radius: 8px; }
+  .amenity.verified { color: var(--accent2); background: rgba(16,185,129,0.1); }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .card-price { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); }
+  .card-price span { font-size: 11px; font-weight: 400; color: var(--muted); }
+  .book-btn {
+    background: var(--accent); color: #000; border: none;
+    padding: 8px 18px; border-radius: 20px; font-family: 'DM Sans', sans-serif;
+    font-weight: 600; font-size: 13px; cursor: pointer; transition: all 0.2s;
+  }
+  .book-btn:hover { background: #d97706; }
+  .book-btn.disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; }
+
+  /* ALERT BANNER */
+  .alert-banner {
+    margin: 0 20px 14px;
+    background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 12px; padding: 12px 14px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .alert-banner.danger { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.3); }
+  .alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .alert-text { font-size: 13px; line-height: 1.5; }
+  .alert-text strong { color: var(--accent); display: block; margin-bottom: 2px; }
+  .alert-banner.danger .alert-text strong { color: var(--danger); }
+
+  /* DETAIL SCREEN */
+  .detail-img {
+    width: 100%; height: 220px;
+    background: linear-gradient(135deg, #1f2937, #0d1117);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 72px; position: relative;
+  }
+  .detail-content { padding: 20px; }
+  .detail-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; margin-bottom: 6px; }
+  .detail-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .detail-price { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--accent); }
+  .detail-section { margin-bottom: 20px; }
+  .detail-section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .security-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .security-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; display: flex; align-items: center; gap: 8px;
+    font-size: 13px;
+  }
+  .security-item.verified { border-color: rgba(16,185,129,0.4); }
+  .security-check { color: var(--accent2); font-size: 16px; }
+  .security-cross { color: var(--danger); font-size: 16px; }
+
+  .contact-row { display: flex; gap: 10px; margin-top: 20px; }
+  .contact-btn {
+    flex: 1; padding: 14px; border-radius: 14px; border: none;
+    font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 14px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .contact-btn.primary { background: var(--accent); color: #000; }
+  .contact-btn.primary:hover { background: #d97706; }
+  .contact-btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .contact-btn.secondary:hover { border-color: var(--accent); }
+
+  /* BOOKING */
+  .booking-form { padding: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 12px 14px; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+
+  /* AUTH */
+  .auth-screen {
+    background: linear-gradient(160deg, #0d1117 0%, #1a2332 100%);
+    min-height: 100vh; display: flex; flex-direction: column;
+    padding: 60px 28px 40px;
+  }
+  .auth-logo { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+  .auth-tagline { font-size: 14px; color: var(--muted); margin-bottom: 48px; }
+  .auth-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .auth-sub { font-size: 13px; color: var(--muted); margin-bottom: 32px; }
+  .role-select { display: flex; gap: 10px; margin-bottom: 24px; }
+  .role-btn {
+    flex: 1; padding: 14px; border-radius: 12px;
+    border: 2px solid var(--border); background: var(--surface);
+    color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    font-weight: 500; cursor: pointer; transition: all 0.2s; text-align: center;
+  }
+  .role-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(245,158,11,0.08); }
+  .auth-btn {
+    width: 100%; padding: 16px; background: var(--accent); color: #000;
+    border: none; border-radius: 14px; font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 16px; cursor: pointer; transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .auth-btn:hover { background: #d97706; transform: translateY(-1px); }
+  .auth-switch { text-align: center; font-size: 13px; color: var(--muted); margin-top: 20px; }
+  .auth-switch a { color: var(--accent); cursor: pointer; }
+
+  /* OWNER DASHBOARD */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px 20px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+  .stat-value.green { color: var(--accent2); }
+  .stat-value.yellow { color: var(--accent); }
+  .stat-value.red { color: var(--danger); }
+  .stat-value.blue { color: var(--accent3); }
+
+  .owner-listing {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; margin: 0 20px 12px; padding: 14px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .listing-icon { font-size: 32px; width: 50px; height: 50px; background: var(--surface2); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .listing-info { flex: 1; }
+  .listing-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 3px; }
+  .listing-meta { font-size: 12px; color: var(--muted); }
+  .toggle-btn {
+    background: none; border: 2px solid var(--border);
+    border-radius: 20px; padding: 6px 12px;
+    font-size: 11px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .toggle-btn.vacant { border-color: var(--accent2); color: var(--accent2); }
+  .toggle-btn.occupied { border-color: var(--danger); color: var(--danger); }
+
+  /* SUCCESS */
+  .success-screen {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 40px 28px; text-align: center;
+    min-height: 100vh; background: var(--bg);
+  }
+  .success-icon { font-size: 72px; margin-bottom: 20px; animation: pop 0.5s cubic-bezier(0.175,0.885,0.32,1.275); }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .success-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; margin-bottom: 10px; }
+  .success-sub { font-size: 14px; color: var(--muted); line-height: 1.6; max-width: 280px; }
+  .receipt-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; margin: 24px 0; width: 100%; text-align: left;
+  }
+  .receipt-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .receipt-row:last-child { border-bottom: none; font-weight: 600; color: var(--accent); }
+  .receipt-label { color: var(--muted); }
+
+  /* PROFILE */
+  .profile-header { background: var(--surface); padding: 28px 20px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #d97706); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; font-family: 'Syne', sans-serif; color: #000; flex-shrink: 0; }
+  .profile-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 3px; }
+  .profile-role { font-size: 12px; color: var(--muted); }
+  .profile-role span { color: var(--accent2); }
+  .menu-item {
+    display: flex; align-items: center; gap: 14px; padding: 16px 20px;
+    border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s;
+  }
+  .menu-item:hover { background: var(--surface); }
+  .menu-icon { font-size: 20px; width: 36px; height: 36px; background: var(--surface2); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .menu-text { flex: 1; }
+  .menu-label { font-size: 14px; font-weight: 500; }
+  .menu-desc { font-size: 12px; color: var(--muted); }
+  .menu-arrow { color: var(--muted); font-size: 18px; }
+  .logout-btn {
+    margin: 20px; width: calc(100% - 40px); padding: 14px;
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+    color: var(--danger); border-radius: 12px; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .logout-btn:hover { background: rgba(239,68,68,0.2); }
+
+  /* SEARCH SCREEN */
+  .search-screen-input {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+  }
+  .search-screen-input input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 14px; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none;
+  }
+  .search-screen-input input:focus { border-color: var(--accent); }
+  .price-range { padding: 16px 20px; }
+  .range-label { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .range-slider { width: 100%; accent-color: var(--accent); }
+  .range-vals { display: flex; justify-content: space-between; font-size: 12px; color: var(--accent); margin-top: 4px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--accent);
+    color: var(--text); padding: 12px 20px; border-radius: 20px;
+    font-size: 13px; z-index: 999; white-space: nowrap;
+    animation: toast-in 0.3s ease; display: none;
+  }
+  @keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+  /* ROLE TAG */
+  .role-tag {
+    font-size: 10px; padding: 2px 8px; border-radius: 10px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .role-tag.student { background: rgba(59,130,246,0.2); color: var(--accent3); }
+  .role-tag.owner { background: rgba(245,158,11,0.2); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ============ SCREEN: AUTH ============ -->
+  <div class="screen active" id="screen-auth" style="display:flex">
+    <div class="auth-screen">
+      <div class="auth-logo">NdejjeNest</div>
+      <div class="auth-tagline">Find your hostel. Fast.</div>
+      <div class="auth-title">Welcome back 👋</div>
+      <div class="auth-sub">Sign in to continue to your account</div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" placeholder="you@ndejje.ac.ug" value="aronda.faizal@ndejje.ac.ug">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" placeholder="Min. 8 characters" value="password123">
+      </div>
+
+      <div style="margin-bottom:20px">
+        <label class="form-label">Sign in as</label>
+        <div class="role-select">
+          <button class="role-btn selected" onclick="selectRole(this,'student')">🎓 Student</button>
+          <button class="role-btn" onclick="selectRole(this,'owner')">🏠 Hostel Owner</button>
+        </div>
+      </div>
+
+      <button class="auth-btn" onclick="login()">Sign In →</button>
+      <div class="auth-switch">Don't have an account? <a onclick="goTo('screen-register')">Register here</a></div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: REGISTER ============ -->
+  <div class="screen" id="screen-register">
+    <div class="auth-screen">
+      <div class="auth-logo">NdejjeNest</div>
+      <div class="auth-tagline">Join the community</div>
+      <div class="auth-title">Create account</div>
+      <div class="auth-sub">Fill in your details to get started</div>
+
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-input" type="text" placeholder="e.g. Aronda Faizal">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" placeholder="you@ndejje.ac.ug">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input class="form-input" type="tel" placeholder="07XX XXX XXX">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password (min 8 characters)</label>
+        <input class="form-input" type="password" placeholder="••••••••">
+      </div>
+
+      <div style="margin-bottom:20px">
+        <label class="form-label">Register as</label>
+        <div class="role-select">
+          <button class="role-btn selected" onclick="selectRole(this,'student')">🎓 Student</button>
+          <button class="role-btn" onclick="selectRole(this,'owner')">🏠 Hostel Owner</button>
+        </div>
+      </div>
+
+      <button class="auth-btn" onclick="register()">Create Account →</button>
+      <div class="auth-switch">Already have an account? <a onclick="goTo('screen-auth')">Sign in</a></div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: STUDENT HOME ============ -->
+  <div class="screen" id="screen-student-home">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">NdejjeNest</div>
+        <div class="topbar-sub">Ndejje University Area</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="role-tag student">Student</span>
+        <span style="font-size:22px;cursor:pointer" onclick="showToast('🔔 No new notifications')">🔔</span>
+      </div>
+    </div>
+    <div class="content">
+      <div class="hero">
+        <div class="hero-greeting">Good morning</div>
+        <div class="hero-name">Aronda Faizal 👋</div>
+        <div class="hero-sub">Find your perfect hostel near campus</div>
+        <div class="hero-badge"><span class="dot-live"></span> 24 hostels available now</div>
+      </div>
+
+      <div class="search-box" onclick="goTo('screen-search')">
+        <span>🔍</span>
+        <input readonly placeholder="Search by name, location, or price...">
+        <span style="color:var(--muted);font-size:12px">Filter</span>
+      </div>
+
+      <div class="filter-row">
+        <div class="chip active">All</div>
+        <div class="chip">Female-Only</div>
+        <div class="chip">< 500m</div>
+        <div class="chip">< 300K UGX</div>
+        <div class="chip">With WiFi</div>
+        <div class="chip">Water 24/7</div>
+      </div>
+
+      <!-- Alert -->
+      <div style="padding-top:16px">
+        <div class="alert-banner">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-text">
+            <strong>High Demand Alert</strong>
+            Only 3 rooms left near Ndejje TC. Move-in season is near.
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Recommended for You</div>
+        <div class="see-all" onclick="goTo('screen-search')">See all →</div>
+      </div>
+
+      <!-- Card 1 -->
+      <div class="hostel-card" onclick="openDetail('legacy')">
+        <div class="card-img">🏢
+          <div class="card-badge">Vacant</div>
+        </div>
+        <div class="card-body">
+          <div class="card-name">Legacy Hostels</div>
+          <div class="card-meta">
+            <div class="card-dist">📍 0.3 km from campus</div>
+            <div class="card-rating">★ 4.5</div>
+          </div>
+          <div class="card-amenities">
+            <span class="amenity verified">✓ Security</span>
+            <span class="amenity verified">✓ Water 24/7</span>
+            <span class="amenity">WiFi</span>
+            <span class="amenity">CCTV</span>
+          </div>
+          <div class="card-footer">
+            <div class="card-price">450,000 <span>UGX/sem</span></div>
+            <button class="book-btn" onclick="event.stopPropagation();openBooking('legacy')">Book Room</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="hostel-card" onclick="openDetail('shalom')">
+        <div class="card-img" style="background:linear-gradient(135deg,#1e3a2f,#0d1117)">🏘️
+          <div class="card-badge">Vacant</div>
+          <div class="female-badge">♀ Female Only</div>
+        </div>
+        <div class="card-body">
+          <div class="card-name">Shalom Hostel</div>
+          <div class="card-meta">
+            <div class="card-dist">📍 0.5 km from campus</div>
+            <div class="card-rating">★ 4.2</div>
+          </div>
+          <div class="card-amenities">
+            <span class="amenity verified">✓ Female Wing</span>
+            <span class="amenity verified">✓ Security Guard</span>
+            <span class="amenity">Indoor Water</span>
+          </div>
+          <div class="card-footer">
+            <div class="card-price">350,000 <span>UGX/sem</span></div>
+            <button class="book-btn" onclick="event.stopPropagation();openBooking('shalom')">Book Room</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3 - Full -->
+      <div class="hostel-card" onclick="showToast('❌ E-09: Room Unavailable — fully booked')">
+        <div class="card-img" style="background:linear-gradient(135deg,#2d1b1b,#0d1117)">🏠
+          <div class="card-badge full">Full</div>
+        </div>
+        <div class="card-body">
+          <div class="card-name">Yokanna Hostel</div>
+          <div class="card-meta">
+            <div class="card-dist">📍 0.8 km from campus</div>
+            <div class="card-rating">★ 3.8</div>
+          </div>
+          <div class="card-amenities">
+            <span class="amenity">Security</span>
+            <span class="amenity">Parking</span>
+          </div>
+          <div class="card-footer">
+            <div class="card-price">280,000 <span>UGX/sem</span></div>
+            <button class="book-btn disabled">Fully Booked</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="goTo('screen-student-home')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        Home
+      </div>
+      <div class="nav-item" onclick="goTo('screen-search')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        Search
+      </div>
+      <div class="nav-item" onclick="showToast('📋 No active bookings yet')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+        Bookings
+      </div>
+      <div class="nav-item" onclick="goTo('screen-profile')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        Profile
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: SEARCH ============ -->
+  <div class="screen" id="screen-search">
+    <div class="topbar">
+      <div class="topbar-title">Search Hostels</div>
+      <button class="back-btn" onclick="goBack()">← Back</button>
+    </div>
+    <div class="content">
+      <div class="search-screen-input">
+        <span>🔍</span>
+        <input type="text" placeholder="Hostel name or location..." id="search-input" oninput="filterHostels(this.value)">
+      </div>
+      <div class="price-range" style="padding:16px 20px 0">
+        <div class="range-label">Max Price: <strong id="price-label" style="color:var(--accent)">500,000 UGX</strong></div>
+        <input type="range" class="range-slider" min="100000" max="700000" value="500000" step="50000" oninput="updatePrice(this.value)">
+        <div class="range-vals"><span>100K</span><span>700K</span></div>
+      </div>
+      <div class="filter-row" style="padding:12px 20px">
+        <div class="chip active">All</div>
+        <div class="chip" onclick="showToast('Filtering: Female-Only hostels')">Female-Only</div>
+        <div class="chip" onclick="showToast('Sorting by: Nearest first')">Nearest</div>
+        <div class="chip" onclick="showToast('Sorting by: Price low to high')">Cheapest</div>
+      </div>
+
+      <div id="search-results">
+        <div class="section-header">
+          <div class="section-title">24 Results Found</div>
+        </div>
+
+        <div class="hostel-card" onclick="openDetail('legacy')">
+          <div class="card-img">🏢<div class="card-badge">Vacant</div></div>
+          <div class="card-body">
+            <div class="card-name">Legacy Hostels</div>
+            <div class="card-meta"><div class="card-dist">📍 0.3 km</div><div class="card-rating">★ 4.5</div></div>
+            <div class="card-amenities"><span class="amenity verified">✓ Security</span><span class="amenity verified">✓ Water</span><span class="amenity">WiFi</span></div>
+            <div class="card-footer"><div class="card-price">450,000 <span>UGX/sem</span></div><button class="book-btn" onclick="event.stopPropagation();openBooking('legacy')">Book</button></div>
+          </div>
+        </div>
+
+        <div class="hostel-card" onclick="openDetail('shalom')">
+          <div class="card-img" style="background:linear-gradient(135deg,#1e3a2f,#0d1117)">🏘️<div class="card-badge">Vacant</div><div class="female-badge">♀ Female</div></div>
+          <div class="card-body">
+            <div class="card-name">Shalom Hostel</div>
+            <div class="card-meta"><div class="card-dist">📍 0.5 km</div><div class="card-rating">★ 4.2</div></div>
+            <div class="card-amenities"><span class="amenity verified">✓ Female Wing</span><span class="amenity">Indoor Water</span></div>
+            <div class="card-footer"><div class="card-price">350,000 <span>UGX/sem</span></div><button class="book-btn" onclick="event.stopPropagation();openBooking('shalom')">Book</button></div>
+          </div>
+        </div>
+
+        <div id="no-results" style="display:none;text-align:center;padding:40px 20px;color:var(--muted)">
+          <div style="font-size:40px;margin-bottom:12px">🔍</div>
+          <div style="font-family:'Syne',sans-serif;font-size:16px;margin-bottom:6px">No hostels found</div>
+          <div style="font-size:13px">Try adjusting your filters or search terms</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: HOSTEL DETAIL ============ -->
+  <div class="screen" id="screen-detail">
+    <div class="topbar">
+      <div class="topbar-title" id="detail-topbar-name">Hostel Detail</div>
+      <button class="back-btn" onclick="goBack()">← Back</button>
+    </div>
+    <div class="content">
+      <div class="detail-img" id="detail-emoji">🏢</div>
+      <div class="detail-content">
+        <div class="detail-name" id="detail-name">Legacy Hostels</div>
+        <div class="detail-row">
+          <div class="detail-price" id="detail-price">450,000 UGX/sem</div>
+          <div class="card-rating">★ <span id="detail-rating">4.5</span></div>
+        </div>
+        <div class="card-dist" style="margin-bottom:16px">📍 <span id="detail-dist">0.3 km from campus</span></div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">Security & Safeguards</div>
+          <div class="security-grid" id="detail-security"></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">Amenities</div>
+          <div class="card-amenities" id="detail-amenities"></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">About this Hostel</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.7" id="detail-desc"></div>
+        </div>
+
+        <div class="contact-row">
+          <button class="contact-btn secondary" onclick="showToast('📞 Connecting you to manager securely...')">📞 Call Manager</button>
+          <button class="contact-btn primary" onclick="openBookingFromDetail()">Book Now →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: BOOKING ============ -->
+  <div class="screen" id="screen-booking">
+    <div class="topbar">
+      <div class="topbar-title">Book a Room</div>
+      <button class="back-btn" onclick="goBack()">← Back</button>
+    </div>
+    <div class="content">
+      <div class="alert-banner" style="margin-top:16px">
+        <div class="alert-icon">ℹ️</div>
+        <div class="alert-text">
+          <strong>Booking: <span id="booking-hostel-name">Legacy Hostels</span></strong>
+          Room will be reserved pending manager confirmation
+        </div>
+      </div>
+
+      <div class="booking-form">
+        <div class="form-group">
+          <label class="form-label">Student Name</label>
+          <input class="form-input" type="text" value="Aronda Faizal" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Student ID</label>
+          <input class="form-input" type="text" value="25/1/370/D/1374" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Room Type</label>
+          <select class="form-input">
+            <option>Single Room — 450,000 UGX</option>
+            <option>Double Room — 280,000 UGX each</option>
+            <option>Triple Room — 220,000 UGX each</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Expected Move-in Date</label>
+          <input class="form-input" type="date" value="2026-05-10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Semester</label>
+          <select class="form-input">
+            <option>Semester I — 2026/2027</option>
+            <option>Semester II — 2025/2026</option>
+          </select>
+        </div>
+
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:20px">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.8px">Booking Summary</div>
+          <div class="receipt-row"><span class="receipt-label">Hostel</span><span id="booking-summary-name">Legacy Hostels</span></div>
+          <div class="receipt-row"><span class="receipt-label">Room Type</span><span>Single Room</span></div>
+          <div class="receipt-row"><span class="receipt-label">Move-in</span><span>10 May 2026</span></div>
+          <div class="receipt-row"><span class="receipt-label">Total Due</span><span>450,000 UGX</span></div>
+        </div>
+
+        <button class="auth-btn" onclick="confirmBooking()">Confirm Reservation →</button>
+        <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px">Payment is made directly to the hostel manager. NdejjeNest does not handle payments.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: BOOKING SUCCESS ============ -->
+  <div class="screen" id="screen-success">
+    <div class="success-screen">
+      <div class="success-icon">🎉</div>
+      <div class="success-title">Booking Confirmed!</div>
+      <div class="success-sub">Your reservation has been sent to the hostel manager. You'll be contacted within 24 hours.</div>
+      <div class="receipt-card">
+        <div class="receipt-row"><span class="receipt-label">Booking Ref</span><span>#NJN-2026-0047</span></div>
+        <div class="receipt-row"><span class="receipt-label">Hostel</span><span id="success-hostel">Legacy Hostels</span></div>
+        <div class="receipt-row"><span class="receipt-label">Room</span><span>Single Room</span></div>
+        <div class="receipt-row"><span class="receipt-label">Move-in</span><span>10 May 2026</span></div>
+        <div class="receipt-row"><span class="receipt-label">Status</span><span style="color:var(--accent2)">✓ Pending Confirmation</span></div>
+        <div class="receipt-row"><span class="receipt-label">Amount Due</span><span>450,000 UGX</span></div>
+      </div>
+      <button class="auth-btn" onclick="goTo('screen-student-home')" style="max-width:340px">Back to Home</button>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: OWNER DASHBOARD ============ -->
+  <div class="screen" id="screen-owner-home">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">NdejjeNest</div>
+        <div class="topbar-sub">Owner Dashboard</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="role-tag owner">Owner</span>
+      </div>
+    </div>
+    <div class="content">
+      <div class="hero">
+        <div class="hero-greeting">Hostel Manager</div>
+        <div class="hero-name">Ndamira Nuwasiima 🏠</div>
+        <div class="hero-sub">Manage your listings and track bookings</div>
+        <div class="hero-badge"><span class="dot-live"></span> 2 new booking requests</div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Total Rooms</div><div class="stat-value blue">12</div></div>
+        <div class="stat-card"><div class="stat-label">Vacant Rooms</div><div class="stat-value green">7</div></div>
+        <div class="stat-card"><div class="stat-label">Occupied</div><div class="stat-value red">5</div></div>
+        <div class="stat-card"><div class="stat-label">New Leads</div><div class="stat-value yellow">2</div></div>
+      </div>
+
+      <!-- Alert -->
+      <div class="alert-banner danger" style="margin-top:4px">
+        <div class="alert-icon">🔔</div>
+        <div class="alert-text">
+          <strong>New Booking Request</strong>
+          Aronda Faizal wants to book Room 04 — move-in 10 May 2026
+        </div>
+      </div>
+
+      <div class="section-header"><div class="section-title">Your Listings</div><div class="see-all" onclick="goTo('screen-add-listing')">+ Add New</div></div>
+
+      <div class="owner-listing">
+        <div class="listing-icon">🏢</div>
+        <div class="listing-info">
+          <div class="listing-name">Room 01 – Single</div>
+          <div class="listing-meta">Legacy Hostels · 450,000 UGX/sem</div>
+        </div>
+        <button class="toggle-btn vacant" onclick="toggleRoom(this)">Vacant</button>
+      </div>
+
+      <div class="owner-listing">
+        <div class="listing-icon">🛏️</div>
+        <div class="listing-info">
+          <div class="listing-name">Room 02 – Double</div>
+          <div class="listing-meta">Legacy Hostels · 280,000 UGX/sem</div>
+        </div>
+        <button class="toggle-btn occupied" onclick="toggleRoom(this)">Occupied</button>
+      </div>
+
+      <div class="owner-listing">
+        <div class="listing-icon">🛏️</div>
+        <div class="listing-info">
+          <div class="listing-name">Room 03 – Double</div>
+          <div class="listing-meta">Legacy Hostels · 280,000 UGX/sem</div>
+        </div>
+        <button class="toggle-btn vacant" onclick="toggleRoom(this)">Vacant</button>
+      </div>
+
+      <div class="owner-listing">
+        <div class="listing-icon">🏢</div>
+        <div class="listing-info">
+          <div class="listing-name">Room 04 – Single</div>
+          <div class="listing-meta">Legacy Hostels · 450,000 UGX · Booking Pending</div>
+        </div>
+        <button class="toggle-btn" style="border-color:var(--accent);color:var(--accent)" onclick="showToast('✅ Booking confirmed for Aronda Faizal')">Confirm</button>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="goTo('screen-owner-home')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        Home
+      </div>
+      <div class="nav-item" onclick="goTo('screen-add-listing')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        Add Listing
+      </div>
+      <div class="nav-item" onclick="showToast('📋 Leads: 2 new requests')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        Leads
+      </div>
+      <div class="nav-item" onclick="goTo('screen-owner-profile')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        Profile
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: ADD LISTING ============ -->
+  <div class="screen" id="screen-add-listing">
+    <div class="topbar">
+      <div class="topbar-title">Add New Listing</div>
+      <button class="back-btn" onclick="goBack()">← Back</button>
+    </div>
+    <div class="content">
+      <div class="booking-form">
+        <div class="form-group">
+          <label class="form-label">Property / Hostel Name</label>
+          <input class="form-input" type="text" placeholder="e.g. Legacy Hostels">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Room Type</label>
+          <select class="form-input">
+            <option>Single Room</option>
+            <option>Double Room</option>
+            <option>Triple Room</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Price (UGX per semester)</label>
+          <input class="form-input" type="number" placeholder="e.g. 450000" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location / Distance from Campus</label>
+          <input class="form-input" type="text" placeholder="e.g. 0.3 km from Ndejje Campus">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amenities (check all that apply)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent)"> WiFi</label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--accent)"> Running Water</label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--accent)"> Electricity</label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent)"> CCTV</label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent)"> Security Guard</label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent)"> Female-Only Wing</label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent)"> Perimeter Wall</label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" style="accent-color:var(--accent)"> Bright Lighting</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Upload Room Photo</label>
+          <div style="border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;color:var(--muted);font-size:13px" onclick="showToast('📷 Camera/Gallery access requested')">
+            <div style="font-size:32px;margin-bottom:8px">📷</div>
+            Tap to upload photos
+          </div>
+        </div>
+        <button class="auth-btn" onclick="publishListing()">Publish Listing →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: STUDENT PROFILE ============ -->
+  <div class="screen" id="screen-profile">
+    <div class="topbar">
+      <div class="topbar-title">My Profile</div>
+      <button class="back-btn" onclick="goBack()">← Back</button>
+    </div>
+    <div class="content">
+      <div class="profile-header">
+        <div class="avatar">AF</div>
+        <div>
+          <div class="profile-name">Aronda Faizal</div>
+          <div class="profile-role"><span>✓ Student</span> · Ndejje University</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">aronda.faizal@ndejje.ac.ug</div>
+        </div>
+      </div>
+
+      <div class="menu-item" onclick="showToast('📋 Booking history coming soon')">
+        <div class="menu-icon">📋</div>
+        <div class="menu-text"><div class="menu-label">My Bookings</div><div class="menu-desc">View current and past reservations</div></div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('❤️ Saved hostels: Legacy, Shalom')">
+        <div class="menu-icon">❤️</div>
+        <div class="menu-text"><div class="menu-label">Saved Hostels</div><div class="menu-desc">2 hostels saved</div></div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('⭐ Review feature coming in Phase 5')">
+        <div class="menu-icon">⭐</div>
+        <div class="menu-text"><div class="menu-label">My Reviews</div><div class="menu-desc">Rate hostels you've stayed in</div></div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('🔒 Data encrypted with AES-256')">
+        <div class="menu-icon">🔒</div>
+        <div class="menu-text"><div class="menu-label">Privacy & Security</div><div class="menu-desc">AES-256 encrypted · UCC compliant</div></div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <button class="logout-btn" onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN: OWNER PROFILE ============ -->
+  <div class="screen" id="screen-owner-profile">
+    <div class="topbar">
+      <div class="topbar-title">My Profile</div>
+      <button class="back-btn" onclick="goBack()">← Back</button>
+    </div>
+    <div class="content">
+      <div class="profile-header">
+        <div class="avatar" style="background:linear-gradient(135deg,#10b981,#059669)">NN</div>
+        <div>
+          <div class="profile-name">Ndamira Nuwasiima</div>
+          <div class="profile-role"><span style="color:var(--accent)">✓ Verified Owner</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">Legacy Hostels, Ndejje TC</div>
+        </div>
+      </div>
+
+      <div class="menu-item" onclick="goTo('screen-add-listing')">
+        <div class="menu-icon">🏠</div>
+        <div class="menu-text"><div class="menu-label">My Listings</div><div class="menu-desc">4 active rooms listed</div></div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('📊 Analytics: 47 profile views this week')">
+        <div class="menu-icon">📊</div>
+        <div class="menu-text"><div class="menu-label">Analytics</div><div class="menu-desc">Views, clicks, booking rate</div></div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('💰 Update pricing for your rooms')">
+        <div class="menu-icon">💰</div>
+        <div class="menu-text"><div class="menu-label">Pricing Manager</div><div class="menu-desc">Edit room prices</div></div>
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('🔒 Data encrypted with AES-256')">
+        <div class="menu-icon">🔒</div>
+        <div class="menu-text"><div class="menu-label">Privacy & Security</div><div class="menu-desc">UCC compliant · URSB registered</div></div>
+        <div class="menu-arrow">›</div>
+      </div>
+
+      <button class="logout-btn" onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+
+</div><!-- end shell -->
+
+<script>
+  // STATE
+  let currentRole = 'student';
+  let currentDetail = 'legacy';
+  let screenHistory = ['screen-auth'];
+
+  const hostels = {
+    legacy: {
+      name: 'Legacy Hostels', emoji: '🏢', price: '450,000 UGX/sem',
+      rating: '4.5', dist: '0.3 km from campus',
+      security: [
+        {label:'CCTV Cameras', ok:true}, {label:'Security Guard', ok:true},
+        {label:'Perimeter Wall', ok:true}, {label:'Bright Lighting', ok:true},
+        {label:'Water 24/7', ok:true}, {label:'Female-Only Wing', ok:false}
+      ],
+      amenities: ['WiFi','Running Water','Electricity','Parking','CCTV'],
+      desc: 'Legacy Hostels is a well-established hostel at Ndejje Trading Centre, verified for security and water reliability. All listings have been confirmed by the hostel manager during our field visit.'
+    },
+    shalom: {
+      name: 'Shalom Hostel', emoji: '🏘️', price: '350,000 UGX/sem',
+      rating: '4.2', dist: '0.5 km from campus',
+      security: [
+        {label:'Security Guard', ok:true}, {label:'Perimeter Wall', ok:true},
+        {label:'Bright Lighting', ok:true}, {label:'Female-Only Wing', ok:true},
+        {label:'Indoor Water', ok:true}, {label:'CCTV', ok:false}
+      ],
+      amenities: ['Female-Only Wing','Indoor Water Source','Electricity','Security Guard'],
+      desc: 'Shalom Hostel offers dedicated female-only wings with indoor water access — addressing the top concerns raised by female students during our community field interviews in Ndejje.'
+    }
+  };
+
+  function goTo(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    screenHistory.push(screenId);
+    window.scrollTo(0,0);
+  }
+
+  function goBack() {
+    if (screenHistory.length > 1) {
+      screenHistory.pop();
+      const prev = screenHistory[screenHistory.length - 1];
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(prev).classList.add('active');
+    }
+  }
+
+  function selectRole(btn, role) {
+    btn.parentElement.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    currentRole = role;
+  }
+
+  function login() {
+    if (currentRole === 'owner') {
+      goTo('screen-owner-home');
+    } else {
+      goTo('screen-student-home');
+    }
+    showToast('✅ Signed in successfully');
+  }
+
+  function register() {
+    showToast('📧 Activation email sent — check your inbox');
+    setTimeout(() => login(), 1500);
+  }
+
+  function logout() {
+    screenHistory = ['screen-auth'];
+    goTo('screen-auth');
+    showToast('👋 Signed out successfully');
+  }
+
+  function openDetail(hostelKey) {
+    currentDetail = hostelKey;
+    const h = hostels[hostelKey];
+    document.getElementById('detail-topbar-name').textContent = h.name;
+    document.getElementById('detail-name').textContent = h.name;
+    document.getElementById('detail-emoji').textContent = h.emoji;
+    document.getElementById('detail-price').textContent = h.price;
+    document.getElementById('detail-rating').textContent = h.rating;
+    document.getElementById('detail-dist').textContent = h.dist;
+    document.getElementById('detail-desc').textContent = h.desc;
+
+    const secGrid = document.getElementById('detail-security');
+    secGrid.innerHTML = h.security.map(s => `
+      <div class="security-item ${s.ok?'verified':''}">
+        <span class="${s.ok?'security-check':'security-cross'}">${s.ok?'✓':'✗'}</span>
+        <span style="font-size:12px">${s.label}</span>
+      </div>`).join('');
+
+    const amDiv = document.getElementById('detail-amenities');
+    amDiv.innerHTML = h.amenities.map(a => `<span class="amenity verified">✓ ${a}</span>`).join('');
+
+    goTo('screen-detail');
+  }
+
+  function openBookingFromDetail() {
+    openBooking(currentDetail);
+  }
+
+  function openBooking(hostelKey) {
+    const h = hostels[hostelKey];
+    document.getElementById('booking-hostel-name').textContent = h.name;
+    document.getElementById('booking-summary-name').textContent = h.name;
+    currentDetail = hostelKey;
+    goTo('screen-booking');
+  }
+
+  function confirmBooking() {
+    const h = hostels[currentDetail];
+    document.getElementById('success-hostel').textContent = h.name;
+    goTo('screen-success');
+  }
+
+  function toggleRoom(btn) {
+    if (btn.classList.contains('vacant')) {
+      btn.classList.remove('vacant'); btn.classList.add('occupied');
+      btn.textContent = 'Occupied';
+      showToast('🔄 Room marked as Occupied — removed from search results');
+    } else {
+      btn.classList.remove('occupied'); btn.classList.add('vacant');
+      btn.textContent = 'Vacant';
+      showToast('🟢 Room marked as Vacant — now visible to students');
+    }
+  }
+
+  function publishListing() {
+    showToast('✅ Listing published! Now visible to students');
+    setTimeout(() => goTo('screen-owner-home'), 1200);
+  }
+
+  function updatePrice(val) {
+    const formatted = parseInt(val).toLocaleString();
+    document.getElementById('price-label').textContent = formatted + ' UGX';
+  }
+
+  function filterHostels(val) {
+    const noRes = document.getElementById('no-results');
+    const cards = document.querySelectorAll('#search-results .hostel-card');
+    let anyVisible = false;
+    cards.forEach(card => {
+      const name = card.querySelector('.card-name').textContent.toLowerCase();
+      if (name.includes(val.toLowerCase()) || val === '') {
+        card.style.display = ''; anyVisible = true;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+    noRes.style.display = anyVisible ? 'none' : 'block';
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+  }
+</script>
+</body>
+</html>
